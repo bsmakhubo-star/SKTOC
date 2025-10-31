@@ -1,27 +1,53 @@
-name: Build APK
+name: Build Android APK
 
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-22.04
     
     steps:
-    - uses: actions/checkout@v4
-    
-    - name: Setup environment
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Install system Python and dependencies
       run: |
         sudo apt update
-        sudo apt install -y python3-pip openjdk-17-jdk
-        pip3 install buildozer
-    
-    - name: Build APK
+        sudo apt install -y \
+          python3 \
+          python3-pip \
+          python3-venv \
+          openjdk-17-jdk \
+          zip \
+          unzip \
+          git \
+          autoconf \
+          libtool \
+          pkg-config \
+          zlib1g-dev \
+          libncurses5-dev \
+          libncursesw5-dev \
+          cmake \
+          libffi-dev \
+          libssl-dev
+
+    - name: Install Buildozer using system Python
+      run: pip3 install --user buildozer
+
+    - name: Add local bin to PATH
+      run: echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+    - name: Build APK with Buildozer
       run: |
         buildozer init
-        buildozer android debug
-      
+        buildozer -v android debug
+
     - name: Upload APK
       uses: actions/upload-artifact@v4
       with:
-        name: app
+        name: StockCtrl-APK
         path: bin/*.apk
+        retention-days: 7
